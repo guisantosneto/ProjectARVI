@@ -18,6 +18,7 @@ public class GameManager : MonoBehaviour
 {
     public DuckSpawner spawner;
     public GameHUD hud; // opcional: se vazio, é criado automaticamente
+    public Dog dog;     // opcional: se vazio, é criado automaticamente
 
     [Header("Modo")]
     [Tooltip("1 = Game A (um pato de cada vez), 2 = Game B (dois patos de cada vez)")]
@@ -60,6 +61,8 @@ public class GameManager : MonoBehaviour
 
     readonly List<Duck> aliveDucks = new();
     int ducksPending;
+    int hitsThisWave;
+    Vector3 lastHitDirection;
 
     void Awake()
     {
@@ -67,12 +70,14 @@ public class GameManager : MonoBehaviour
         if (hud == null) hud = FindAnyObjectByType<GameHUD>();
         if (hud == null) hud = new GameObject("HUD").AddComponent<GameHUD>();
         hud.game = this;
+        if (dog == null) dog = FindAnyObjectByType<Dog>();
+        if (dog == null) dog = new GameObject("Cao").AddComponent<Dog>();
     }
 
     IEnumerator Start()
     {
         yield return new WaitUntil(() => spawner != null && spawner.Ready);
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(1f); // dá tempo ao headset e ao HUD de arrancarem
         NewGame();
     }
 
@@ -130,6 +135,7 @@ public class GameManager : MonoBehaviour
     {
         Bullets = bulletsPerWave;
         ducksPending = count;
+        hitsThisWave = 0;
         aliveDucks.Clear();
 
         for (int i = 0; i < count; i++)
@@ -148,7 +154,14 @@ public class GameManager : MonoBehaviour
         bool anyEscaped = false;
         for (int i = 0; i < count; i++)
             if (DuckResults[CurrentDuckIndex + i] != 1) anyEscaped = true;
-        if (anyEscaped) hud.ShowMessage("FLY AWAY", 1.5f);
+        if (anyEscaped && hitsThisWave == 0) hud.ShowMessage("FLY AWAY", 1.5f);
+
+        // o cão: mostra os patos apanhados ou ri-se do jogador
+        if (dog != null)
+        {
+            if (hitsThisWave > 0) yield return dog.MostrarPatos(hitsThisWave, lastHitDirection);
+            else yield return dog.Rir(Camera.main ? Camera.main.transform.forward : Vector3.forward);
+        }
 
         CurrentDuckIndex += count;
     }
@@ -174,6 +187,8 @@ public class GameManager : MonoBehaviour
     {
         int pts = PointsFor(duck.color, Round);
         AddScore(pts);
+        hitsThisWave++;
+        if (Camera.main) lastHitDirection = duck.transform.position - Camera.main.transform.position;
         hud.ShowPoints(pts, duck.transform.position);
     }
 

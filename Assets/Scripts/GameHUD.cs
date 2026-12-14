@@ -19,7 +19,7 @@ public class GameHUD : MonoBehaviour
 
     [Header("O que mostrar")]
     [Tooltip("Painel com R=, SHOT, HIT e SCORE.")]
-    public bool showPanel = false;
+    public bool showPanel = true;
     [Tooltip("Mensagens grandes: ROUND, FLY AWAY, PERFECT, GAME OVER.")]
     public bool showMessages = true;
     [Tooltip("Pontos a flutuar onde o pato foi atingido.")]
@@ -28,10 +28,15 @@ public class GameHUD : MonoBehaviour
     public enum FollowMode { Fixo, SegueSuave, PresoACabeca }
 
     [Header("Posição do painel")]
-    [Tooltip("Fixo = fica parado no mundo; SegueSuave = acompanha o olhar com atraso (recomendado em VR); PresoACabeca = colado à vista")]
-    public FollowMode mode = FollowMode.SegueSuave;
-    public float panelDistance = 1.2f;   // metros à frente dos olhos
-    public float panelBelowEyes = 0.35f; // metros abaixo do centro da vista
+    [Tooltip("Painel (R=, SHOT, HIT, SCORE). Fixo = parado no mundo à frente do jogador, como a barra do jogo original.")]
+    public FollowMode modoPainel = FollowMode.Fixo;
+    [Tooltip("Mensagens grandes (ROUND, FLY AWAY, GAME OVER).")]
+    public FollowMode modoMensagens = FollowMode.SegueSuave;
+    public float panelDistance = 1.6f;   // metros à frente do jogador
+    [Tooltip("Só no modo Fixo: altura do painel acima do chão (metros).")]
+    public float panelHeight = 0.9f;
+    [Tooltip("Nos modos que seguem o olhar: metros abaixo do centro da vista.")]
+    public float panelBelowEyes = 0.35f;
     public float messageDistance = 2.5f;
     [Tooltip("Rapidez com que o HUD apanha o olhar no modo SegueSuave (mais alto = mais rígido)")]
     public float followSpeed = 4f;
@@ -51,19 +56,20 @@ public class GameHUD : MonoBehaviour
 
     IEnumerator Start()
     {
-        // espera que a câmara do headset exista e esteja no sítio
-        yield return null;
+        // espera que o headset comece a seguir a cabeça (no primeiro frame a câmara ainda está na origem)
+        yield return new WaitForSeconds(0.5f);
         Transform cam = Camera.main.transform;
         Vector3 fwd = cam.forward; fwd.y = 0;
         if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
         fwd.Normalize();
 
-        // painel com a barra do jogo
+        // painel com a barra do jogo: fixo à frente, abaixo do olhar, ligeiramente inclinado para cima
         panel = MakeText("Painel", panelFontSize, new Color(0, 0, 0, 0));
-        panel.transform.position = cam.position + fwd * panelDistance + Vector3.down * panelBelowEyes;
+        Vector3 pos = cam.position + fwd * panelDistance;
+        pos.y = panelHeight;
+        panel.transform.position = pos;
         Face(panel.transform, cam.position);
-        // tira o painel ligeiramente inclinado para cima, como um ecrã à frente
-        panel.transform.Rotate(20f, 0, 0, Space.Self);
+        panel.transform.Rotate(25f, 0, 0, Space.Self);
 
         // mensagens grandes
         message = MakeText("Mensagem", messageFontSize, Color.white);
@@ -81,27 +87,21 @@ public class GameHUD : MonoBehaviour
 
     void LateUpdate()
     {
-        if (panel == null || mode == FollowMode.Fixo || Camera.main == null) return;
+        if (panel == null || Camera.main == null) return;
         Transform cam = Camera.main.transform;
+        Quaternion rot = Quaternion.LookRotation(cam.forward, cam.up);
+        float k = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
 
-        // posições-alvo: painel em baixo no campo de visão, mensagens ao centro
-        Vector3 panelTarget = cam.position + cam.forward * panelDistance - cam.up * panelBelowEyes;
-        Vector3 msgTarget = cam.position + cam.forward * messageDistance;
-        Quaternion rotTarget = Quaternion.LookRotation(cam.forward, cam.up);
+        Seguir(panel.transform, modoPainel, cam.position + cam.forward * panelDistance - cam.up * panelBelowEyes, rot, k);
+        Seguir(message.transform, modoMensagens, cam.position + cam.forward * messageDistance, rot, k);
+    }
 
-        if (mode == FollowMode.PresoACabeca)
-        {
-            panel.transform.SetPositionAndRotation(panelTarget, rotTarget);
-            message.transform.SetPositionAndRotation(msgTarget, rotTarget);
-        }
-        else
-        {
-            float k = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
-            panel.transform.position = Vector3.Lerp(panel.transform.position, panelTarget, k);
-            panel.transform.rotation = Quaternion.Slerp(panel.transform.rotation, rotTarget, k);
-            message.transform.position = Vector3.Lerp(message.transform.position, msgTarget, k);
-            message.transform.rotation = Quaternion.Slerp(message.transform.rotation, rotTarget, k);
-        }
+    static void Seguir(Transform t, FollowMode modo, Vector3 alvo, Quaternion rot, float k)
+    {
+        if (modo == FollowMode.Fixo) return;
+        if (modo == FollowMode.PresoACabeca) { t.SetPositionAndRotation(alvo, rot); return; }
+        t.position = Vector3.Lerp(t.position, alvo, k);
+        t.rotation = Quaternion.Slerp(t.rotation, rot, k);
     }
 
     string BuildPanel()

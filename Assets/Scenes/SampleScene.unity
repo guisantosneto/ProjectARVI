@@ -7977,6 +7977,7 @@ GameObject:
   - component: {fileID: 1463369601}
   - component: {fileID: 1463369600}
   - component: {fileID: 1463369599}
+  - component: {fileID: 1463369603}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -8021,15 +8022,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   spawner: {fileID: 1463369601}
-  hud: {fileID: 0}
+  hud: {fileID: 1463369603}
+  dog: {fileID: 0}
   ducksAtOnce: 2
-  ducksPerRound: 2
+  ducksPerRound: 10
   bulletsPerWave: 3
-  infiniteBullets: 1
+  infiniteBullets: 0
   speedPreto: 0.5
   speedAzul: 0.65
   speedVermelho: 0.8
-  speedIncreasePerRound: 0
+  speedIncreasePerRound: 0.6
   maxSpeedMultiplier: 2.2
   flightTimeStart: 6
   flightTimeMin: 3
@@ -8052,10 +8054,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DuckSpawner
   duckPrefab: {fileID: 2574274832820387007, guid: cf7b7cfd18cfa1b44a85e6f078a51f74, type: 3}
-  minDistance: 3
-  maxDistance: 6
+  minDistance: 3.2
+  maxDistance: 3.6
   arcAngle: 120
-  spawnHeight: 0.5
+  spawnHeight: 0.1
 --- !u!4 &1463369602
 Transform:
   m_ObjectHideFlags: 0
@@ -8071,6 +8073,36 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1463369603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463369598}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 699df1d2b5a6ff74989ae7d86076daa6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameHUD
+  game: {fileID: 0}
+  font: {fileID: 11400000, guid: 0d0130e46ea36c644b1db4db8d5621c3, type: 2}
+  showPanel: 1
+  showMessages: 1
+  showPoints: 1
+  modoPainel: 0
+  modoMensagens: 1
+  panelDistance: 1.6
+  panelHeight: 0.9
+  panelBelowEyes: 0.35
+  messageDistance: 2.5
+  followSpeed: 4
+  panelFontSize: 0.32
+  messageFontSize: 1.6
+  pointsFontSize: 0.9
+  green: {r: 0.55, g: 0.85, b: 0.1, a: 1}
+  blue: {r: 0.25, g: 0.75, b: 1, a: 1}
+  red: {r: 0.9, g: 0.2, b: 0.15, a: 1}
 --- !u!1 &1479552737
 GameObject:
   m_ObjectHideFlags: 0
@@ -10664,6 +10696,84 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1873228310}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1964602097
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1964602099}
+  - component: {fileID: 1964602098}
+  m_Layer: 0
+  m_Name: Cenario
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1964602098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1964602097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27979542232b1674ea6766aa02d440ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Cenario
+  modoAR: 1
+  anguloCena: 360
+  relva: {fileID: 21300000, guid: c720693534759074c8bc368f30092bc3, type: 3}
+  arbusto: {fileID: 21300000, guid: 0ceb5b6c8f8d21f4c9926a3081860142, type: 3}
+  arvore: {fileID: 21300000, guid: bade2ebded0e6934f8042bbe3c7efa86, type: 3}
+  nuvens:
+  - {fileID: 21300000, guid: a94f619ffc8278f41ac9f0a4a79ae004, type: 3}
+  - {fileID: 21300000, guid: c8a8e47eb42f88e4c8ab220533570500, type: 3}
+  - {fileID: 21300000, guid: 7631171926acdfa4c90f2368c72f5792, type: 3}
+  materialSprites: {fileID: 0}
+  raioRelva: 3
+  alturaRelva: 0.7
+  duasFilas: 1
+  distanciaEntreFilas: 0.25
+  sobreposicao: 0.75
+  chaoRelva: 1
+  pixelChao: 0.04
+  relvaClara: {r: 0.55, g: 0.78, b: 0.2, a: 1}
+  relvaMedia: {r: 0.4, g: 0.66, b: 0.14, a: 1}
+  relvaEscura: {r: 0.25, g: 0.48, b: 0.1, a: 1}
+  numArbustos: 5
+  raioArbustos: {x: 3.3, y: 3.8}
+  alturaArbusto: 1
+  numArvores: 3
+  raioArvores: {x: 4, y: 4.5}
+  alturaArvore: 3.2
+  nuvensEmAR: 0
+  numNuvens: 4
+  raioNuvens: 8
+  alturaNuvens: {x: 3, y: 4}
+  larguraNuvem: 2
+  corChao: {r: 0.45, g: 0.29, b: 0.12, a: 1}
+  corCeu: {r: 0.25, g: 0.75, b: 1, a: 1}
+  semente: 7
+--- !u!4 &1964602099
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1964602097}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1980255619
 GameObject:
   m_ObjectHideFlags: 0
@@ -11375,3 +11485,4 @@ SceneRoots:
   - {fileID: 673610176}
   - {fileID: 1463369602}
   - {fileID: 930371816}
+  - {fileID: 1964602099}
