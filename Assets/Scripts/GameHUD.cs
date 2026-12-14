@@ -17,6 +17,14 @@ public class GameHUD : MonoBehaviour
     [Tooltip("Arrasta para aqui o PressStart2P-Regular SDF (pasta Fonts).")]
     public TMP_FontAsset font;
 
+    [Header("O que mostrar")]
+    [Tooltip("Painel com R=, SHOT, HIT e SCORE.")]
+    public bool showPanel = false;
+    [Tooltip("Mensagens grandes: ROUND, FLY AWAY, PERFECT, GAME OVER.")]
+    public bool showMessages = true;
+    [Tooltip("Pontos a flutuar onde o pato foi atingido.")]
+    public bool showPoints = true;
+
     public enum FollowMode { Fixo, SegueSuave, PresoACabeca }
 
     [Header("Posição do painel")]
@@ -67,7 +75,8 @@ public class GameHUD : MonoBehaviour
     void Update()
     {
         if (panel == null || game == null) return;
-        panel.text = BuildPanel();
+        panel.gameObject.SetActive(showPanel);
+        if (showPanel) panel.text = BuildPanel();
     }
 
     void LateUpdate()
@@ -137,7 +146,7 @@ public class GameHUD : MonoBehaviour
     /// <summary>Mostra uma mensagem grande durante uns segundos.</summary>
     public void ShowMessage(string text, float seconds)
     {
-        if (message == null) return;
+        if (message == null || !showMessages) return;
         if (messageRoutine != null) StopCoroutine(messageRoutine);
         messageRoutine = StartCoroutine(MessageRoutine(text, seconds));
     }
@@ -153,6 +162,7 @@ public class GameHUD : MonoBehaviour
     /// <summary>Pontos a flutuar no sítio do pato (+500).</summary>
     public void ShowPoints(int points, Vector3 where)
     {
+        if (!showPoints) return;
         StartCoroutine(PointsRoutine(points, where));
     }
 

@@ -16,49 +16,52 @@ public class Gun : MonoBehaviour
     public float range = 30f;
     public LayerMask hitMask = ~0;
 
-    [Header("Mira")]
-    public bool autoLaser = true;       // cria o laser e o ponto de mira automaticamente
-    public Color laserColor = new Color(1f, 0.2f, 0.2f, 0.8f);
-    public float laserWidth = 0.004f;
-    public float reticleSize = 0.04f;
+    [Header("Mira (sprite do Duck Hunt)")]
+    [Tooltip("Arrasta o Mira.png (Assets/Sprites/Cenario_HUD).")]
+    public Sprite miraSprite;
+    [Tooltip("Opcional. Se vazio, usa o mesmo material dos patos (que sabemos que aparece na build).")]
+    public Material spriteMaterial;
+    [Tooltip("Tamanho aparente da mira, em graus (fica sempre do mesmo tamanho, perto ou longe).")]
+    public float miraGraus = 3f;
+    [Tooltip("A que distância fica a mira quando não estás a apontar para nada (metros).")]
+    public float miraDistancia = 6f;
+    [Tooltip("Mostrar a mira também no PC (por baixo do rato).")]
+    public bool miraNoPC = true;
 
     [Header("Feedback (opcional)")]
-    public LineRenderer laser;          // mira visível no comando (criado sozinho se autoLaser)
     public AudioSource shotSound;
     public GameObject hitEffectPrefab;  // ex.: partículas de penas
 
     GameManager game;
-    Transform reticle;
+    Transform mira;
 
     void Start()
     {
         game = FindAnyObjectByType<GameManager>();
-        if (autoLaser) CreateLaser();
+        CriarMira();
     }
 
-    void CreateLaser()
+    void CriarMira()
     {
-        Material mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-        mat.color = laserColor;
+        if (!miraSprite) { Debug.LogWarning("[Gun] Falta o sprite da mira (Mira Sprite)."); return; }
 
-        if (laser == null)
+        var go = new GameObject("Mira");
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = miraSprite;
+        sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        sr.receiveShadows = false;
+
+        // Usa um material que temos a certeza de que vai na build: o dos patos.
+        // (Materiais criados por código ou procurados pelo nome podem ser retirados e aparecem a rosa.)
+        Material m = spriteMaterial;
+        if (!m && game && game.spawner && game.spawner.duckPrefab)
         {
-            laser = new GameObject("Laser").AddComponent<LineRenderer>();
-            laser.transform.SetParent(transform, false);
-            laser.positionCount = 2;
-            laser.startWidth = laserWidth;
-            laser.endWidth = laserWidth * 0.5f;
-            laser.material = mat;
-            laser.useWorldSpace = true;
+            var patoSr = game.spawner.duckPrefab.GetComponentInChildren<SpriteRenderer>(true);
+            if (patoSr) m = patoSr.sharedMaterial;
         }
+        if (m) sr.sharedMaterial = m;
 
-        // ponto de mira: pequena esfera onde o raio bate
-        GameObject r = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        r.name = "Reticle";
-        Destroy(r.GetComponent<Collider>()); // não pode bloquear os tiros
-        r.GetComponent<Renderer>().material = mat;
-        r.transform.localScale = Vector3.one * reticleSize;
-        reticle = r.transform;
+        mira = go.transform;
     }
 
     void Update()
@@ -110,22 +113,25 @@ public class Gun : MonoBehaviour
 
     void UpdateLaser(Ray ray)
     {
-        bool hitSomething = Physics.Raycast(ray, out RaycastHit h, range, hitMask);
-        float dist = hitSomething ? h.distance : range;
-        Vector3 end = ray.origin + ray.direction * dist;
+        if (!mira) return;
+        bool vr = UsingHeadset() && controller != null;
+        bool mostrar = vr || miraNoPC;
+        mira.gameObject.SetActive(mostrar);
+        if (!mostrar) return;
 
-        // o laser só faz sentido em VR; no PC basta o cursor do rato
-        bool show = UsingHeadset() && controller != null;
-        if (laser)
+        // a mira fica onde o raio bate (um pouco à frente, para não se esconder no pato)
+        // ou, se não bater em nada, a uma distância fixa ao longo do raio
+        float dist = Physics.Raycast(ray, out RaycastHit h, range, hitMask) ? Mathf.Max(0.3f, h.distance - 0.1f) : miraDistancia;
+        mira.position = ray.origin + ray.direction * dist;
+
+        // sempre virada para os olhos do jogador, e sempre do mesmo tamanho aparente
+        Transform olhos = Camera.main ? Camera.main.transform : null;
+        if (olhos)
         {
-            laser.enabled = show;
-            laser.SetPosition(0, ray.origin);
-            laser.SetPosition(1, end);
-        }
-        if (reticle)
-        {
-            reticle.gameObject.SetActive(show && hitSomething);
-            reticle.position = end;
+            Vector3 paraLonge = mira.position - olhos.position;
+            mira.rotation = Quaternion.LookRotation(paraLonge, olhos.up);
+            float tamanho = 2f * paraLonge.magnitude * Mathf.Tan(miraGraus * 0.5f * Mathf.Deg2Rad);
+            mira.localScale = Vector3.one * (tamanho / miraSprite.bounds.size.x);
         }
     }
 
